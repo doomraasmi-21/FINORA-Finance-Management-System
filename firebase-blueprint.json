@@ -1,0 +1,629 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "FinanceWorkspace",
+      "description": "Root workspace container owning all ORANE simulation finance records for a verified user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial synthetic or migrated data has been populated."
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was created."
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest workspace sync."
+        }
+      },
+      "required": ["ownerId", "seeded", "serverCreatedAt", "serverUpdatedAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Recruitment client company and master fee agreement terms.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "industry": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "contactPerson": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "paymentTermsDays": {
+          "type": "number"
+        },
+        "feeMethod": {
+          "type": "string",
+          "enum": ["fixed", "percentage"],
+          "maxLength": 20
+        },
+        "agreedFeeValue": {
+          "type": "number"
+        },
+        "agreementNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "code",
+        "companyName",
+        "industry",
+        "contactPerson",
+        "email",
+        "phone",
+        "paymentTermsDays",
+        "feeMethod",
+        "agreedFeeValue",
+        "agreementNotes",
+        "createdAt",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "Placement": {
+      "title": "Placement",
+      "description": "Candidate placement record linked to a client and fee structure.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "placementCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "candidateName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "roleTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "department": {
+          "type": "string",
+          "enum": [
+            "Executive Search",
+            "IT & Tech Recruitment",
+            "BFSI & Finance Hiring",
+            "Operations & Delivery",
+            "Corporate Administration"
+          ],
+          "maxLength": 60
+        },
+        "placementDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "annualCtc": {
+          "type": "number"
+        },
+        "feeMethod": {
+          "type": "string",
+          "enum": ["fixed", "percentage"],
+          "maxLength": 20
+        },
+        "agreedFeeValue": {
+          "type": "number"
+        },
+        "calculatedFee": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "placementCode",
+        "clientId",
+        "candidateName",
+        "roleTitle",
+        "department",
+        "placementDate",
+        "annualCtc",
+        "feeMethod",
+        "agreedFeeValue",
+        "calculatedFee",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "ReceivableInvoice": {
+      "title": "ReceivableInvoice",
+      "description": "Accounts receivable customer invoice and bounded payment receipts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "placementId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invoiceDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Unpaid", "Pending", "Partially Paid", "Paid", "Overdue"],
+          "maxLength": 32
+        },
+        "confirmedAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "payments": {
+          "type": "array"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "invoiceNumber",
+        "clientId",
+        "placementId",
+        "invoiceDate",
+        "dueDate",
+        "amount",
+        "paidAmount",
+        "status",
+        "payments",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "SupplierPayable": {
+      "title": "SupplierPayable",
+      "description": "Accounts payable vendor voucher and bounded payment history.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "voucherNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "vendorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "vendorInvoiceNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Recruitment Advertising",
+            "Job Portals",
+            "Salaries",
+            "Administration",
+            "Other Operating Costs"
+          ],
+          "maxLength": 60
+        },
+        "department": {
+          "type": "string",
+          "enum": [
+            "Executive Search",
+            "IT & Tech Recruitment",
+            "BFSI & Finance Hiring",
+            "Operations & Delivery",
+            "Corporate Administration"
+          ],
+          "maxLength": 60
+        },
+        "invoiceDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Partially Paid", "Paid", "Overdue"],
+          "maxLength": 32
+        },
+        "payments": {
+          "type": "array"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "voucherNumber",
+        "vendorName",
+        "vendorInvoiceNo",
+        "category",
+        "department",
+        "invoiceDate",
+        "dueDate",
+        "amount",
+        "paidAmount",
+        "status",
+        "payments",
+        "description",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Operating expense record with optional client or placement cost allocation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "expenseCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Recruitment Advertising",
+            "Job Portals",
+            "Salaries",
+            "Administration",
+            "Other Operating Costs"
+          ],
+          "maxLength": 60
+        },
+        "department": {
+          "type": "string",
+          "enum": [
+            "Executive Search",
+            "IT & Tech Recruitment",
+            "BFSI & Finance Hiring",
+            "Operations & Delivery",
+            "Corporate Administration"
+          ],
+          "maxLength": 60
+        },
+        "vendorOrPayee": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "amount": {
+          "type": "number"
+        },
+        "allocatedClientId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "allocatedPlacementId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "expenseCode",
+        "date",
+        "category",
+        "department",
+        "vendorOrPayee",
+        "description",
+        "amount",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "DepartmentBudget": {
+      "title": "DepartmentBudget",
+      "description": "Department cost center budget allocation and owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "department": {
+          "type": "string",
+          "enum": [
+            "Executive Search",
+            "IT & Tech Recruitment",
+            "BFSI & Finance Hiring",
+            "Operations & Delivery",
+            "Corporate Administration"
+          ],
+          "maxLength": 60
+        },
+        "fiscalPeriod": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "allocatedBudget": {
+          "type": "number"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "department",
+        "fiscalPeriod",
+        "allocatedBudget",
+        "owner",
+        "notes",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{ownerId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Root workspace metadata document scoped to the authenticated owner."
+    },
+    "/workspaces/{ownerId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Client companies and fee agreements under the workspace."
+    },
+    "/workspaces/{ownerId}/placements/{placementId}": {
+      "schema": { "$ref": "#/entities/Placement" },
+      "description": "Candidate placements linked to clients under the workspace."
+    },
+    "/workspaces/{ownerId}/receivables/{invoiceId}": {
+      "schema": { "$ref": "#/entities/ReceivableInvoice" },
+      "description": "Accounts receivable invoices and recorded payment receipts."
+    },
+    "/workspaces/{ownerId}/payables/{payableId}": {
+      "schema": { "$ref": "#/entities/SupplierPayable" },
+      "description": "Accounts payable supplier vouchers and recorded payouts."
+    },
+    "/workspaces/{ownerId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Operating expense records with optional client/placement allocations."
+    },
+    "/workspaces/{ownerId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/DepartmentBudget" },
+      "description": "Departmental cost center budgets."
+    }
+  }
+}

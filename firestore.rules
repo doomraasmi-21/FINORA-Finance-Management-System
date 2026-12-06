@@ -1,0 +1,539 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Security Primitives
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'asmidoomra@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDocId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isWorkspaceOwner(ownerId) {
+      return isVerified() && isValidId(ownerId) && request.auth.uid == ownerId;
+    }
+
+    function isWorkspaceMember(ownerId) {
+      return isWorkspaceOwner(ownerId) || isAdmin();
+    }
+
+    function workspaceParentExists(ownerId) {
+      return exists(/databases/$(database)/documents/workspaces/$(ownerId)) &&
+        get(/databases/$(database)/documents/workspaces/$(ownerId)).data.ownerId == ownerId;
+    }
+
+    function isValidDepartment(dept) {
+      return dept is string && dept.size() <= 60 && dept in [
+        'Executive Search',
+        'IT & Tech Recruitment',
+        'BFSI & Finance Hiring',
+        'Operations & Delivery',
+        'Corporate Administration'
+      ];
+    }
+
+    function isValidExpenseCategory(cat) {
+      return cat is string && cat.size() <= 60 && cat in [
+        'Recruitment Advertising',
+        'Job Portals',
+        'Salaries',
+        'Administration',
+        'Other Operating Costs'
+      ];
+    }
+
+    function isValidFeeMethod(m) {
+      return m is string && m.size() <= 20 && m in ['fixed', 'percentage'];
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints
+    // =========================================================================
+    function isValidWorkspace(data, ownerId) {
+      return data.keys().hasAll(['ownerId', 'seeded', 'serverCreatedAt', 'serverUpdatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'seeded', 'serverCreatedAt', 'serverUpdatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == ownerId &&
+        data.seeded is bool &&
+        data.serverCreatedAt is timestamp &&
+        data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidClient(data, ownerId, clientId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'code', 'companyName', 'industry', 'contactPerson',
+          'email', 'phone', 'paymentTermsDays', 'feeMethod', 'agreedFeeValue',
+          'agreementNotes', 'createdAt', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'code', 'companyName', 'industry', 'contactPerson',
+          'email', 'phone', 'paymentTermsDays', 'feeMethod', 'agreedFeeValue',
+          'agreementNotes', 'createdAt', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        isValidDocId(data.id) &&
+        data.id == clientId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == ownerId &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9\\-]+$') &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160 &&
+        data.industry is string && data.industry.size() <= 120 &&
+        data.contactPerson is string && data.contactPerson.size() >= 1 && data.contactPerson.size() <= 120 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.paymentTermsDays is number && data.paymentTermsDays >= 0 && data.paymentTermsDays <= 365 &&
+        isValidFeeMethod(data.feeMethod) &&
+        data.agreedFeeValue is number && data.agreedFeeValue >= 0 &&
+        data.agreementNotes is string && data.agreementNotes.size() <= 1000 &&
+        isValidDateStr(data.createdAt) &&
+        data.serverCreatedAt is timestamp &&
+        data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidPlacement(data, ownerId, placementId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'placementCode', 'clientId', 'candidateName', 'roleTitle',
+          'department', 'placementDate', 'annualCtc', 'feeMethod', 'agreedFeeValue',
+          'calculatedFee', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'placementCode', 'clientId', 'candidateName', 'roleTitle',
+          'department', 'placementDate', 'annualCtc', 'feeMethod', 'agreedFeeValue',
+          'calculatedFee', 'notes', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        isValidDocId(data.id) &&
+        data.id == placementId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == ownerId &&
+        data.placementCode is string && data.placementCode.size() >= 2 && data.placementCode.size() <= 40 && data.placementCode.matches('^[A-Z0-9\\-]+$') &&
+        isValidDocId(data.clientId) &&
+        data.candidateName is string && data.candidateName.size() >= 1 && data.candidateName.size() <= 120 &&
+        data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 160 &&
+        isValidDepartment(data.department) &&
+        isValidDateStr(data.placementDate) &&
+        data.annualCtc is number && data.annualCtc >= 0 &&
+        isValidFeeMethod(data.feeMethod) &&
+        data.agreedFeeValue is number && data.agreedFeeValue >= 0 &&
+        data.calculatedFee is number && data.calculatedFee >= 0 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        data.serverCreatedAt is timestamp &&
+        data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidInvoicePaymentItem(p) {
+      return p is map &&
+        p.keys().hasAll(['id', 'date', 'amount', 'method', 'referenceNumber']) &&
+        p.keys().hasOnly(['id', 'date', 'amount', 'method', 'referenceNumber', 'notes']) &&
+        isValidDocId(p.id) &&
+        isValidDateStr(p.date) &&
+        p.amount is number && p.amount > 0 &&
+        p.method is string && p.method.size() <= 32 &&
+        p.method in ['NEFT', 'RTGS', 'UPI', 'Bank Transfer', 'Cash', 'IMPS', 'Cheque', 'UPI Corporate'] &&
+        p.referenceNumber is string && p.referenceNumber.size() >= 1 && p.referenceNumber.size() <= 120 &&
+        (!('notes' in p) || (p.notes is string && p.notes.size() <= 500));
+    }
+
+    function isValidReceivable(data, ownerId, invoiceId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'invoiceNumber', 'clientId', 'placementId', 'invoiceDate',
+          'dueDate', 'amount', 'paidAmount', 'status', 'payments',
+          'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'invoiceNumber', 'clientId', 'placementId', 'invoiceDate',
+          'dueDate', 'amount', 'paidAmount', 'status', 'confirmedAt', 'payments',
+          'notes', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        isValidDocId(data.id) &&
+        data.id == invoiceId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == ownerId &&
+        data.invoiceNumber is string && data.invoiceNumber.size() >= 2 && data.invoiceNumber.size() <= 48 && data.invoiceNumber.matches('^[A-Z0-9\\-]+$') &&
+        isValidDocId(data.clientId) &&
+        isValidDocId(data.placementId) &&
+        isValidDateStr(data.invoiceDate) &&
+        isValidDateStr(data.dueDate) &&
+        data.amount is number && data.amount >= 0 &&
+        data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= data.amount &&
+        data.status is string && data.status.size() <= 32 &&
+        data.status in ['Draft', 'Unpaid', 'Pending', 'Partially Paid', 'Paid', 'Overdue'] &&
+        (!('confirmedAt' in data) || isValidDateStr(data.confirmedAt)) &&
+        data.payments is list && data.payments.size() <= 50 &&
+        (data.payments.size() == 0 || isValidInvoicePaymentItem(data.payments[0])) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        data.serverCreatedAt is timestamp &&
+        data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidPayablePaymentItem(p) {
+      return p is map &&
+        p.keys().hasAll(['id', 'date', 'amount', 'method', 'referenceNumber']) &&
+        p.keys().hasOnly(['id', 'date', 'amount', 'method', 'referenceNumber']) &&
+        isValidDocId(p.id) &&
+        isValidDateStr(p.date) &&
+        p.amount is number && p.amount > 0 &&
+        p.method is string && p.method.size() <= 32 &&
+        p.method in ['NEFT', 'RTGS', 'Corporate Card', 'Cheque'] &&
+        p.referenceNumber is string && p.referenceNumber.size() <= 120;
+    }
+
+    function isValidPayable(data, ownerId, payableId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'voucherNumber', 'vendorName', 'vendorInvoiceNo', 'category',
+          'department', 'invoiceDate', 'dueDate', 'amount', 'paidAmount', 'status',
+          'payments', 'description', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'voucherNumber', 'vendorName', 'vendorInvoiceNo', 'category',
+          'department', 'invoiceDate', 'dueDate', 'amount', 'paidAmount', 'status',
+          'payments', 'description', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        isValidDocId(data.id) &&
+        data.id == payableId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == ownerId &&
+        data.voucherNumber is string && data.voucherNumber.size() >= 2 && data.voucherNumber.size() <= 48 && data.voucherNumber.matches('^[A-Z0-9\\-]+$') &&
+        data.vendorName is string && data.vendorName.size() >= 1 && data.vendorName.size() <= 160 &&
+        data.vendorInvoiceNo is string && data.vendorInvoiceNo.size() >= 1 && data.vendorInvoiceNo.size() <= 64 &&
+        isValidExpenseCategory(data.category) &&
+        isValidDepartment(data.department) &&
+        isValidDateStr(data.invoiceDate) &&
+        isValidDateStr(data.dueDate) &&
+        data.amount is number && data.amount >= 0 &&
+        data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= data.amount &&
+        data.status is string && data.status.size() <= 32 &&
+        data.status in ['Pending', 'Partially Paid', 'Paid', 'Overdue'] &&
+        data.payments is list && data.payments.size() <= 50 &&
+        (data.payments.size() == 0 || isValidPayablePaymentItem(data.payments[0])) &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.serverCreatedAt is timestamp &&
+        data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidExpense(data, ownerId, expenseId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'expenseCode', 'date', 'category', 'department',
+          'vendorOrPayee', 'description', 'amount', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'expenseCode', 'date', 'category', 'department',
+          'vendorOrPayee', 'description', 'amount', 'allocatedClientId',
+          'allocatedPlacementId', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        isValidDocId(data.id) &&
+        data.id == expenseId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == ownerId &&
+        data.expenseCode is string && data.expenseCode.size() >= 2 && data.expenseCode.size() <= 48 && data.expenseCode.matches('^[A-Z0-9\\-]+$') &&
+        isValidDateStr(data.date) &&
+        isValidExpenseCategory(data.category) &&
+        isValidDepartment(data.department) &&
+        data.vendorOrPayee is string && data.vendorOrPayee.size() >= 1 && data.vendorOrPayee.size() <= 160 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+        data.amount is number && data.amount >= 0 &&
+        (!('allocatedClientId' in data) || isValidDocId(data.allocatedClientId)) &&
+        (!('allocatedPlacementId' in data) || isValidDocId(data.allocatedPlacementId)) &&
+        data.serverCreatedAt is timestamp &&
+        data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidBudget(data, ownerId, budgetId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'department', 'fiscalPeriod', 'allocatedBudget',
+          'owner', 'notes', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'department', 'fiscalPeriod', 'allocatedBudget',
+          'owner', 'notes', 'serverCreatedAt', 'serverUpdatedAt'
+        ]) &&
+        isValidDocId(data.id) &&
+        data.id == budgetId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == ownerId &&
+        isValidDepartment(data.department) &&
+        data.fiscalPeriod is string && data.fiscalPeriod.size() >= 1 && data.fiscalPeriod.size() <= 80 &&
+        data.allocatedBudget is number && data.allocatedBudget >= 0 &&
+        data.owner is string && data.owner.size() >= 1 && data.owner.size() <= 120 &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.serverCreatedAt is timestamp &&
+        data.serverUpdatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Match Blocks
+    // =========================================================================
+    match /workspaces/{ownerId} {
+      allow get: if isWorkspaceMember(ownerId) && isValidId(ownerId);
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isWorkspaceOwner(ownerId) &&
+        isValidWorkspace(incoming(), ownerId) &&
+        incoming().serverCreatedAt == request.time &&
+        incoming().serverUpdatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(ownerId) &&
+        isValidWorkspace(incoming(), ownerId) &&
+        isWorkspaceMember(ownerId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().serverCreatedAt == existing().serverCreatedAt &&
+        incoming().serverUpdatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'serverUpdatedAt']);
+      allow delete: if false;
+
+      match /clients/{clientId} {
+        allow get: if isWorkspaceMember(ownerId) &&
+          isValidDocId(clientId) &&
+          workspaceParentExists(ownerId);
+        allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isWorkspaceMember(ownerId) &&
+          isValidDocId(clientId) &&
+          isValidClient(incoming(), ownerId, clientId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().serverCreatedAt == request.time &&
+          incoming().serverUpdatedAt == request.time &&
+          workspaceParentExists(ownerId);
+        allow update: if isVerified() &&
+          isValidDocId(clientId) &&
+          isValidClient(incoming(), ownerId, clientId) &&
+          isWorkspaceMember(ownerId) &&
+          workspaceParentExists(ownerId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().code == existing().code &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().serverCreatedAt == existing().serverCreatedAt &&
+          incoming().serverUpdatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'companyName', 'industry', 'contactPerson', 'email', 'phone',
+            'paymentTermsDays', 'feeMethod', 'agreedFeeValue', 'agreementNotes',
+            'serverUpdatedAt'
+          ]);
+        allow delete: if isWorkspaceMember(ownerId) &&
+          isValidDocId(clientId) &&
+          workspaceParentExists(ownerId);
+      }
+
+      match /placements/{placementId} {
+        allow get: if isWorkspaceMember(ownerId) &&
+          isValidDocId(placementId) &&
+          workspaceParentExists(ownerId);
+        allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isWorkspaceMember(ownerId) &&
+          isValidDocId(placementId) &&
+          isValidPlacement(incoming(), ownerId, placementId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().serverCreatedAt == request.time &&
+          incoming().serverUpdatedAt == request.time &&
+          workspaceParentExists(ownerId) &&
+          exists(/databases/$(database)/documents/workspaces/$(ownerId)/clients/$(incoming().clientId));
+        allow update: if isVerified() &&
+          isValidDocId(placementId) &&
+          isValidPlacement(incoming(), ownerId, placementId) &&
+          isWorkspaceMember(ownerId) &&
+          workspaceParentExists(ownerId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().placementCode == existing().placementCode &&
+          incoming().clientId == existing().clientId &&
+          incoming().serverCreatedAt == existing().serverCreatedAt &&
+          incoming().serverUpdatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'serverUpdatedAt']);
+        allow delete: if isWorkspaceMember(ownerId) &&
+          isValidDocId(placementId) &&
+          workspaceParentExists(ownerId);
+      }
+
+      match /receivables/{invoiceId} {
+        allow get: if isWorkspaceMember(ownerId) &&
+          isValidDocId(invoiceId) &&
+          workspaceParentExists(ownerId);
+        allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isWorkspaceMember(ownerId) &&
+          isValidDocId(invoiceId) &&
+          isValidReceivable(incoming(), ownerId, invoiceId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().serverCreatedAt == request.time &&
+          incoming().serverUpdatedAt == request.time &&
+          workspaceParentExists(ownerId) &&
+          exists(/databases/$(database)/documents/workspaces/$(ownerId)/clients/$(incoming().clientId)) &&
+          exists(/databases/$(database)/documents/workspaces/$(ownerId)/placements/$(incoming().placementId));
+        allow update: if isVerified() &&
+          isValidDocId(invoiceId) &&
+          isValidReceivable(incoming(), ownerId, invoiceId) &&
+          isWorkspaceMember(ownerId) &&
+          workspaceParentExists(ownerId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().invoiceNumber == existing().invoiceNumber &&
+          incoming().clientId == existing().clientId &&
+          incoming().placementId == existing().placementId &&
+          incoming().invoiceDate == existing().invoiceDate &&
+          incoming().dueDate == existing().dueDate &&
+          incoming().amount == existing().amount &&
+          incoming().serverCreatedAt == existing().serverCreatedAt &&
+          incoming().serverUpdatedAt == request.time &&
+          (
+            // Action 1: Confirm Draft Invoice
+            (
+              existing().status == 'Draft' &&
+              incoming().status in ['Unpaid', 'Overdue'] &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'confirmedAt', 'serverUpdatedAt'])
+            ) ||
+            // Action 2: Record Payment Receipt (Terminal-state locked once Paid)
+            (
+              existing().status != 'Draft' &&
+              existing().status != 'Paid' &&
+              incoming().paidAmount > existing().paidAmount &&
+              incoming().paidAmount <= incoming().amount &&
+              incoming().payments.size() == existing().payments.size() + 1 &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'status', 'payments', 'serverUpdatedAt'])
+            ) ||
+            // Action 3: Bootstrapped Admin correction override
+            (
+              isAdmin() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'status', 'confirmedAt', 'payments', 'notes', 'serverUpdatedAt'])
+            )
+          );
+        allow delete: if isWorkspaceMember(ownerId) &&
+          isValidDocId(invoiceId) &&
+          workspaceParentExists(ownerId);
+      }
+
+      match /payables/{payableId} {
+        allow get: if isWorkspaceMember(ownerId) &&
+          isValidDocId(payableId) &&
+          workspaceParentExists(ownerId);
+        allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isWorkspaceMember(ownerId) &&
+          isValidDocId(payableId) &&
+          isValidPayable(incoming(), ownerId, payableId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().serverCreatedAt == request.time &&
+          incoming().serverUpdatedAt == request.time &&
+          workspaceParentExists(ownerId);
+        allow update: if isVerified() &&
+          isValidDocId(payableId) &&
+          isValidPayable(incoming(), ownerId, payableId) &&
+          isWorkspaceMember(ownerId) &&
+          workspaceParentExists(ownerId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().voucherNumber == existing().voucherNumber &&
+          incoming().amount == existing().amount &&
+          incoming().serverCreatedAt == existing().serverCreatedAt &&
+          incoming().serverUpdatedAt == request.time &&
+          (
+            (
+              existing().status != 'Paid' &&
+              incoming().paidAmount > existing().paidAmount &&
+              incoming().paidAmount <= incoming().amount &&
+              incoming().payments.size() == existing().payments.size() + 1 &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'status', 'payments', 'serverUpdatedAt'])
+            ) ||
+            (
+              isAdmin() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'status', 'payments', 'description', 'serverUpdatedAt'])
+            )
+          );
+        allow delete: if isWorkspaceMember(ownerId) &&
+          isValidDocId(payableId) &&
+          workspaceParentExists(ownerId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isWorkspaceMember(ownerId) &&
+          isValidDocId(expenseId) &&
+          workspaceParentExists(ownerId);
+        allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isWorkspaceMember(ownerId) &&
+          isValidDocId(expenseId) &&
+          isValidExpense(incoming(), ownerId, expenseId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().serverCreatedAt == request.time &&
+          incoming().serverUpdatedAt == request.time &&
+          workspaceParentExists(ownerId) &&
+          (!('allocatedClientId' in incoming()) || exists(/databases/$(database)/documents/workspaces/$(ownerId)/clients/$(incoming().allocatedClientId))) &&
+          (!('allocatedPlacementId' in incoming()) || exists(/databases/$(database)/documents/workspaces/$(ownerId)/placements/$(incoming().allocatedPlacementId)));
+        allow update: if isVerified() &&
+          isValidDocId(expenseId) &&
+          isValidExpense(incoming(), ownerId, expenseId) &&
+          isWorkspaceMember(ownerId) &&
+          workspaceParentExists(ownerId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().expenseCode == existing().expenseCode &&
+          incoming().serverCreatedAt == existing().serverCreatedAt &&
+          incoming().serverUpdatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'category', 'department', 'vendorOrPayee', 'description',
+            'amount', 'allocatedClientId', 'allocatedPlacementId', 'serverUpdatedAt'
+          ]);
+        allow delete: if isWorkspaceMember(ownerId) &&
+          isValidDocId(expenseId) &&
+          workspaceParentExists(ownerId);
+      }
+
+      match /budgets/{budgetId} {
+        allow get: if isWorkspaceMember(ownerId) &&
+          isValidDocId(budgetId) &&
+          workspaceParentExists(ownerId);
+        allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isWorkspaceMember(ownerId) &&
+          isValidDocId(budgetId) &&
+          isValidBudget(incoming(), ownerId, budgetId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().serverCreatedAt == request.time &&
+          incoming().serverUpdatedAt == request.time &&
+          workspaceParentExists(ownerId);
+        allow update: if isVerified() &&
+          isValidDocId(budgetId) &&
+          isValidBudget(incoming(), ownerId, budgetId) &&
+          isWorkspaceMember(ownerId) &&
+          workspaceParentExists(ownerId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().department == existing().department &&
+          incoming().fiscalPeriod == existing().fiscalPeriod &&
+          incoming().serverCreatedAt == existing().serverCreatedAt &&
+          incoming().serverUpdatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'allocatedBudget', 'owner', 'notes', 'serverUpdatedAt'
+          ]);
+        allow delete: if isWorkspaceMember(ownerId) &&
+          isValidDocId(budgetId) &&
+          workspaceParentExists(ownerId);
+      }
+    }
+  }
+}

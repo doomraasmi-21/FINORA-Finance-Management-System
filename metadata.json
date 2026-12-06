@@ -1,0 +1,8 @@
+{
+  "name": "FINORA – Finance Management System",
+  "description": "Enterprise finance management prototype for recruitment agency operations (ORANE context), demonstrating SAP S/4HANA Finance-inspired workflows including placement revenue, AR/AP, expenses, budgets, and profitability reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
